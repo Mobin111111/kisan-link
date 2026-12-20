@@ -1,0 +1,199 @@
+// Prisma Schema for Kisan Link
+// Source of truth: ARCHITECTURE.md domain data model
+// DB columns use snake_case (mapped via @map), Prisma fields use camelCase
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────
+
+enum UserRole {
+  farmer
+  buyer
+  mandi
+  admin
+}
+
+enum PickupTerms {
+  buyer_pickup
+  farmer_delivery
+}
+
+enum ListingStatus {
+  active
+  sold
+  expired
+}
+
+enum RequirementStatus {
+  active
+  fulfilled
+  expired
+}
+
+enum OfferStatus {
+  pending
+  accepted
+  rejected
+  countered
+}
+
+enum TransactionStage {
+  contracted
+  in_transit
+  inspected
+  completed
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  failed
+  refunded
+}
+
+// ─── Models ───────────────────────────────────────────────────────
+
+model User {
+  id                String   @id @default(uuid()) @db.Uuid
+  phone             String   @unique @db.VarChar(15)
+  passwordHash      String   @map("password_hash") @db.VarChar(255)
+  name              String   @db.VarChar(150)
+  role              UserRole @default(farmer)
+  location          String   @db.VarChar(200)
+  lat               Float?
+  lng               Float?
+  isVerified        Boolean  @default(false) @map("is_verified")
+  rating            Float    @default(0)
+  totalTransactions Int      @default(0) @map("total_transactions")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  cropListings CropListing[]
+  requirements Requirement[]
+  offersMade   Offer[]       @relation("BuyerOffers")
+  messages     Message[]
+
+  @@map("users")
+}
+
+model CropListing {
+  id               String        @id @default(uuid()) @db.Uuid
+  farmerId         String        @map("farmer_id") @db.Uuid
+  cropName         String        @map("crop_name") @db.VarChar(100)
+  variety          String        @db.VarChar(100)
+  grade            String        @db.VarChar(5) // A, B, C
+  quantityQuintals Float         @map("quantity_quintals")
+  askingPricePerQ  Float         @map("asking_price_per_q")
+  pickupTerms      PickupTerms   @map("pickup_terms")
+  harvestDate      DateTime      @map("harvest_date")
+  status           ListingStatus @default(active)
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  // Relations
+  farmer User    @relation(fields: [farmerId], references: [id])
+  offers Offer[]
+
+  @@map("crop_listings")
+}
+
+model Requirement {
+  id                 String            @id @default(uuid()) @db.Uuid
+  buyerId            String            @map("buyer_id") @db.Uuid
+  cropName           String            @map("crop_name") @db.VarChar(100)
+  minQuantity        Float             @map("min_quantity")
+  targetGrade        String            @map("target_grade") @db.VarChar(5)
+  maxBudgetPerQ      Float             @map("max_budget_per_q")
+  maxDistanceKm      Float             @map("max_distance_km")
+  preferredLogistics PickupTerms       @map("preferred_logistics")
+  validTill          DateTime          @map("valid_till")
+  status             RequirementStatus @default(active)
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+
+  // Relations
+  buyer  User    @relation(fields: [buyerId], references: [id])
+  offers Offer[]
+
+  @@map("requirements")
+}
+
+model Offer {
+  id               String      @id @default(uuid()) @db.Uuid
+  listingId        String      @map("listing_id") @db.Uuid
+  requirementId    String      @map("requirement_id") @db.Uuid
+  buyerId          String      @map("buyer_id") @db.Uuid
+  offeredPricePerQ Float       @map("offered_price_per_q")
+  quantity         Float
+  transportCost    Float       @default(0) @map("transport_cost")
+  netTotal         Float       @map("net_total")
+  status           OfferStatus @default(pending)
+  negotiationRound Int         @default(1) @map("negotiation_round")
+  counterPrice     Float?      @map("counter_price")
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+
+  // Relations
+  listing     CropListing  @relation(fields: [listingId], references: [id])
+  requirement Requirement  @relation(fields: [requirementId], references: [id])
+  buyer       User         @relation("BuyerOffers", fields: [buyerId], references: [id])
+  transaction Transaction?
+
+  @@map("offers")
+}
+
+model Transaction {
+  id                String           @id @default(uuid()) @db.Uuid
+  offerId           String           @unique @map("offer_id") @db.Uuid
+  totalAmount       Float            @map("total_amount")
+  deliveryMode      PickupTerms      @map("delivery_mode")
+  stage             TransactionStage @default(contracted)
+  paymentStatus     PaymentStatus    @default(pending) @map("payment_status")
+  fulfillmentStatus String           @default("pending") @map("fulfillment_status") @db.VarChar(50)
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+
+  // Relations
+  offer        Offer         @relation(fields: [offerId], references: [id])
+  escrowRecord EscrowRecord?
+  messages     Message[]
+
+  @@map("transactions")
+}
+
+model Message {
+  id            String      @id @default(uuid()) @db.Uuid
+  transactionId String      @map("transaction_id") @db.Uuid
+  senderId      String      @map("sender_id") @db.Uuid
+  content       String      @db.Text
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  // Relations
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+  sender        User        @relation(fields: [senderId], references: [id])
+
+  @@map("messages")
+}
+
+model EscrowRecord {
+  id            String   @id @default(uuid()) @db.Uuid
+  transactionId String   @unique @map("transaction_id") @db.Uuid
+  amount        Float
+  status        String   @default("held") @db.VarChar(50) // held, released, refunded — stubbed
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  transaction Transaction @relation(fields: [transactionId], references: [id])
+
+  @@map("escrow_records")
+}

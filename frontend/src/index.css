@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  /* Agri green scale — agricultural brand identity, not default Tailwind green */
+  --color-agri-50: #f0f9f1;
+  --color-agri-100: #dbf0dd;
+  --color-agri-200: #b8e1be;
+  --color-agri-300: #88cc91;
+  --color-agri-400: #5ab066;
+  --color-agri-500: #3a944b;
+  --color-agri-600: #2a7738;
+  --color-agri-700: #235e2e;
+  --color-agri-800: #1f4b27;
+  --color-agri-900: #1a3d22;
+  --color-agri-950: #0d2212;
+
+  /* Neutral warm-gray scale */
+  --color-neutral-50: #fafaf9;
+  --color-neutral-100: #f5f5f4;
+  --color-neutral-200: #e7e5e4;
+  --color-neutral-300: #d6d3d1;
+  --color-neutral-400: #a8a29e;
+  --color-neutral-500: #78716c;
+  --color-neutral-600: #57534e;
+  --color-neutral-700: #44403c;
+  --color-neutral-800: #292524;
+  --color-neutral-900: #1c1917;
+  --color-neutral-950: #0c0a09;
+
+  /* Accent — warm amber for warnings/highlights */
+  --color-accent-50: #fffbeb;
+  --color-accent-100: #fef3c7;
+  --color-accent-200: #fde68a;
+  --color-accent-300: #fcd34d;
+  --color-accent-400: #fbbf24;
+  --color-accent-500: #f59e0b;
+  --color-accent-600: #d97706;
+  --color-accent-700: #b45309;
+  --color-accent-800: #92400e;
+  --color-accent-900: #78350f;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

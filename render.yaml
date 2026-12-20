@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: kisanlink-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # set in Render dashboard — Supabase pooler URL (port 6543)
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false # e.g. https://your-frontend.vercel.app
+      - key: PORT
+        value: 3001
+
+  # Frontend on Render as Docker (optional — prefer Vercel for frontend)
+  - type: web
+    name: kisanlink-frontend
+    runtime: docker
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    plan: free
+    envVars:
+      - key: VITE_API_URL
+        sync: false # e.g. https://kisanlink-backend.onrender.com
