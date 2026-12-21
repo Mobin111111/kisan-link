@@ -1,8 +1,9 @@
 FROM node:20-alpine AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
+# Copy prisma folder BEFORE running npm ci so postinstall (prisma generate) works
+COPY prisma ./prisma/
 RUN npm ci
-COPY prisma ./prisma
 COPY tsconfig.json ./
 COPY src ./src
 RUN npm run build
