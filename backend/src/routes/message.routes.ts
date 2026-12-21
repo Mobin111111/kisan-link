@@ -6,7 +6,8 @@ const router = Router();
 
 // GET /api/messages/:transactionId — Fetch chat for a specific deal
 router.get('/:transactionId', authenticate, async (req: AuthRequest, res) => {
-  const { transactionId } = req.params;
+  const { transactionId: rawId } = req.params;
+  const transactionId = typeof rawId === 'string' ? rawId : rawId[0];
   try {
     const messages = await getMessages(transactionId);
     res.json({ messages });
