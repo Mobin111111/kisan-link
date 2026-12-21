@@ -11,9 +11,10 @@ FROM node:20-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json package-lock.json ./
+# Copy prisma folder BEFORE running npm ci so postinstall (prisma generate) works
+COPY prisma ./prisma/
 RUN npm ci --omit=dev
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/prisma ./prisma
 # prisma generate already ran via postinstall; keep migration files for deploy
 EXPOSE 3001
 CMD ["sh", "-c", "npx prisma migrate deploy && node dist/index.js"]
